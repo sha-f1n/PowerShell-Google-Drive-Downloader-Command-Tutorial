@@ -1,98 +1,136 @@
-PowerShell ZIP Downloader Using GitHub and Google Drive
-This guide explains how to publish a PowerShell installer that downloads
-a ZIP archive from Google Drive and extracts it into a user's profile
-directory.
-The example uses the ENG7144 project. Replace the project-specific
-values when adapting it for another project.
-How it works
-The user runs a PowerShell command.
-A shortened URL redirects to the raw `install.ps1` file hosted on
-GitHub.
-The script downloads a ZIP archive from Google Drive.
-PowerShell extracts the archive into a local folder.
-The temporary ZIP file is deleted.
-Requirements: Windows PowerShell 5.1 or newer. Python, pip, and
-7-Zip are not required.
-1. Prepare the files
-Put all the files you want to distribute into one folder. For example:
-``` text
-ENG7144/
-├── icons/
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
-├── background.js
-├── content.js
-├── index.html
-├── manifest.json
-├── popup.css
-├── popup.html
-└── popup.js
+# PowerShell Google Drive Downloader Tutorial
+
+A step-by-step guide to creating a PowerShell script that downloads a ZIP archive from Google Drive and extracts it automatically on Windows.
+
+## 1. Overview
+
+This project uses:
+- **PowerShell** to download and extract files.
+- **Google Drive** to host the ZIP archive.
+- **GitHub** to host the PowerShell installer.
+- **is.gd** (or another URL shortener) to create a short command.
+
+No Python, gdown, or third-party extraction software is required.
+
+## 2. How It Works
+
+The process follows this sequence:
+
+1. The user runs a PowerShell command.
+2. PowerShell retrieves the installer script from a shortened URL.
+3. The installer downloads the ZIP archive from Google Drive.
+4. PowerShell extracts the archive into a folder.
+5. The temporary ZIP file is deleted.
+
+```text
+User runs command
+       |
+       v
+Shortened URL
+       |
+       v
+GitHub Raw Script
+       |
+       v
+Download ZIP from Google Drive
+       |
+       v
+Extract ZIP
+       |
+       v
+Save files locally
 ```
-Compress the folder into a `.zip` archive.
-Use ZIP rather than RAR. PowerShell's built-in `Expand-Archive` cmdlet
-extracts ZIP archives but does not extract RAR archives.
-2. Upload the ZIP to Google Drive
-Open Google Drive.
-Upload the ZIP archive.
-Right-click the uploaded file and select Share.
-Under General access, select Anyone with the link.
-Set the permission to Viewer.
-Copy the sharing link.
-A typical Google Drive file link looks like this:
-``` text
-https://drive.google.com/file/d/FILE_ID/view?usp=sharing
+
+## 3. Prepare the ZIP Archive
+
+1. Organize all the files you want to distribute.
+2. Compress them into a ZIP archive.
+3. Give the archive a recognizable name.
+
+For example:
+
+`MyFiles.zip`
+
+## 4. Upload the ZIP to Google Drive
+
+1. Open [Google Drive](https://drive.google.com/).
+2. Upload your ZIP archive.
+3. Right-click the uploaded file.
+4. Select **Share**.
+5. Change General access to **Anyone with the link**.
+6. Set permission to **Viewer**.
+7. Copy the sharing link.
+
+A Google Drive link typically looks like:
+
+```text
+https://drive.google.com/file/d/FILE_ID/view
 ```
-The file ID is the part between `/d/` and `/view`.
-For this example, the ZIP file ID is:
-``` text
-1zfXLsNYh9_zvZSH_-PHYpf_x-xwWBH8j
+
+Extract the `FILE_ID` from the link.
+
+For example:
+
+```text
+https://drive.google.com/file/d/EXAMPLE_FILE_ID/view
 ```
-Keep the file ID. The installer uses it to construct a download URL.
-Note: Google Drive may return an HTML confirmation page instead of
-the ZIP for some files, especially large files or files subject to
-download confirmation or quota restrictions. The basic script below
-checks that the download is non-empty, but that check alone does not
-prove the file is a valid ZIP. Test the download with the actual archive
-before distributing the installer.
-3. Create a GitHub repository
-Open GitHub.
-Sign in and select New repository.
-Enter a repository name, such as `ENG7144`.
-Choose Public if you want anyone to be able to retrieve the
-installer.
-Create the repository.
-4. Create `install.ps1`
-Inside the repository:
-Select Add file.
-Select Create new file.
-Name the file `install.ps1`.
-Paste the script below.
-``` powershell
+
+The file ID is:
+
+```text
+EXAMPLE_FILE_ID
+```
+
+Keep this ID for the PowerShell script.
+
+## 5. Create the GitHub Repository
+
+1. Open [GitHub](https://github.com/).
+2. Create a new repository.
+3. Choose a repository name.
+4. Set the visibility to Public if you want anyone to access the installer.
+5. Create the repository.
+
+## 6. Create the PowerShell Installer
+
+Inside your repository:
+
+1. Select **Add file**.
+2. Select **Create new file**.
+3. Name it:
+
+`install.ps1`
+
+4. Paste the following code:
+
+```powershell
 $ErrorActionPreference = "Stop"
 
 # Google Drive ZIP file ID
-$FileId = "1zfXLsNYh9_zvZSH_-PHYpf_x-xwWBH8j"
+$FileId = "YOUR_GOOGLE_DRIVE_FILE_ID"
 
 # Direct download URL
 $DownloadUrl = "https://drive.google.com/uc?export=download&id=$FileId"
 
 # Installation locations
-$InstallPath = "$env:USERPROFILE\\ENG7144"
-$ZipPath = "$env:TEMP\\ENG7144.zip"
+$InstallPath = "$env:USERPROFILE\MyFiles"
+$ZipPath = "$env:TEMP\MyFiles.zip"
 
-Write-Host "=== ENG7144 Materials Downloader ===" -ForegroundColor Cyan
+Write-Host "=== PowerShell Downloader ===" -ForegroundColor Cyan
 
 try {
-    Write-Host "Downloading ENG7144 materials..."
+    # Download archive
+    Write-Host "Downloading files..."
 
     Invoke-WebRequest -Uri $DownloadUrl -OutFile $ZipPath
 
+    # Check downloaded file
     if (-not (Test-Path $ZipPath) -or (Get-Item $ZipPath).Length -eq 0) {
         throw "Download failed or the ZIP file is empty."
     }
 
-    Write-Host "Extracting materials..."
+    # Extract archive
+    Write-Host "Extracting files..."
 
     New-Item -ItemType Directory -Path $InstallPath -Force | Out-Null
 
@@ -103,138 +141,104 @@ try {
     Write-Host "Saved to: $InstallPath"
 }
 finally {
+    # Remove temporary ZIP
     if (Test-Path $ZipPath) {
         Remove-Item $ZipPath -Force
     }
 }
 ```
-Customize the script
-For another project, change these values:
-`$FileId`: the ID of your Google Drive ZIP file.
-`$InstallPath`: the destination folder.
-`$ZipPath`: the temporary ZIP filename.
-For example, if the project is named `MyProject`, you could use:
-``` powershell
-$InstallPath = "$env:USERPROFILE\\MyProject"
-$ZipPath = "$env:TEMP\\MyProject.zip"
-```
-The `-Force` option allows the installer to overwrite files with
-matching names. It does not remove unrelated old files from the
-destination folder.
-5. Commit the installer to GitHub
-Select Commit changes.
-Commit the file to the `main` branch.
-The normal GitHub file page has this format:
-``` text
+
+### Customize the Script
+
+Replace:
+
+- `YOUR_GOOGLE_DRIVE_FILE_ID` with your actual Google Drive file ID.
+- `MyFiles` with your preferred destination folder name.
+
+5. Commit the file.
+
+## 7. Get the Raw GitHub URL
+
+GitHub provides two different URLs for a file:
+
+**Normal GitHub URL:**
+
+```text
 https://github.com/USERNAME/REPOSITORY/blob/main/install.ps1
 ```
-For PowerShell to retrieve the script text, use the Raw URL. Its
-format is:
-``` text
+
+**Raw GitHub URL:**
+
+```text
 https://raw.githubusercontent.com/USERNAME/REPOSITORY/main/install.ps1
 ```
-For this example:
-``` text
-https://raw.githubusercontent.com/sha-f1n/ENG7144/main/install.ps1
-```
-6. Create a shortened URL
-Open is.gd.
-Paste the GitHub Raw URL.
-Generate a shortened link.
-Save the resulting short URL.
-The example short URL is:
-``` text
-https://is.gd/hahora
-```
-The shortened URL must redirect to the GitHub Raw URL, not the
-normal GitHub file page.
-7. Inspect the published script
-Before executing the installer, retrieve and display the script:
-``` powershell
-irm https://is.gd/hahora
-```
-Check that the output contains the correct Google Drive file ID,
-download URL, and installation path.
-This command displays the script. It does not execute it.
-8. Run the installer
-After reviewing the script, run:
-``` powershell
-irm https://is.gd/hahora | iex
-```
-This retrieves the script and executes it in the current PowerShell
-session.
-A safer review-first method is to save the script locally, inspect it,
-and then run the local file:
-``` powershell
-irm https://is.gd/hahora -OutFile "$env:TEMP\\install.ps1"
 
-notepad "$env:TEMP\\install.ps1"
+Use the Raw URL because it returns the actual PowerShell script instead of the GitHub webpage.
+
+## 8. Create a Shortened URL
+
+1. Open [is.gd](https://is.gd/).
+2. Paste your Raw GitHub URL.
+3. Generate a shortened URL.
+4. Copy the generated link.
+
+Example:
+
+```text
+https://is.gd/EXAMPLE
 ```
-After reviewing the contents, execute it:
-``` powershell
-& "$env:TEMP\\install.ps1"
+
+The shortened URL should redirect directly to the Raw GitHub script.
+
+## 9. Run the Downloader
+
+Open PowerShell and execute:
+
+```powershell
+irm https://is.gd/EXAMPLE | iex
 ```
-9. Verify the extracted files
-The example installer saves the extracted files to:
-``` text
-C:\\Users\\USERNAME\\ENG7144
+
+Replace the example URL with your actual shortened URL.
+
+The script will automatically:
+- Download the ZIP archive.
+- Create the destination folder.
+- Extract the files.
+- Delete the temporary ZIP archive.
+
+## 10. Inspect Before Running
+
+Running a remote script directly with `irm | iex` executes its contents without giving you an opportunity to review them first.
+
+A safer approach is to download and inspect the script:
+
+```powershell
+irm https://is.gd/EXAMPLE -OutFile "$env:TEMP\install.ps1"
+notepad "$env:TEMP\install.ps1"
 ```
-Open the destination folder with:
-``` powershell
-explorer "$env:USERPROFILE\\ENG7144"
+
+After reviewing it, execute:
+
+```powershell
+& "$env:TEMP\install.ps1"
 ```
-A successful run displays:
-``` text
-Download completed successfully!
-Saved to: C:\\Users\\USERNAME\\ENG7144
+
+Only execute scripts from sources you trust.
+
+## 11. Important Notes
+
+- The Google Drive file must remain accessible to anyone with the link.
+- If the Google Drive file ID changes, update the installer.
+- If the GitHub script changes, the shortened URL can continue working as long as its destination remains the same.
+- The current script checks whether the downloaded file exists and is non-empty. It does not verify ZIP integrity or file authenticity.
+- Existing files with matching names may be overwritten during extraction.
+- Unrelated files already present in the destination folder are not automatically removed.
+- Google Drive may sometimes return a confirmation page instead of the ZIP file, particularly when download limits or security checks apply.
+
+## 12. Final Command
+
+```powershell
+irm https://is.gd/EXAMPLE | iex
 ```
-10. Understand the workflow
-``` text
-User runs the PowerShell command
-              |
-              v
-          is.gd short URL
-              |
-              v
-       GitHub Raw install.ps1
-              |
-              v
-     PowerShell runs the script
-              |
-              v
-    Google Drive ZIP is downloaded
-              |
-              v
-     Expand-Archive extracts files
-              |
-              v
-       Files saved on the PC
-```
-11. Security and reliability notes
-`irm` is an alias for `Invoke-RestMethod`.
-`iex` is an alias for `Invoke-Expression`.
-`irm URL | iex` executes the content returned by the URL. Do not run
-it without reviewing and trusting the script.
-A public GitHub repository is not automatically trustworthy. Anyone
-with sufficient write access can change the script.
-Anyone who can edit the shortened URL's destination may redirect
-users elsewhere.
-The Google Drive file must remain accessible to the users who run
-the installer.
-The basic script checks whether the downloaded file exists and is
-non-empty. It does not verify the ZIP's integrity or authenticity.
-For a stronger implementation, validate the archive before
-extraction and publish a trusted SHA-256 hash through a separate
-trusted channel.
-The script overwrites files with matching names but leaves unrelated
-files already present in the destination folder.
-If Google Drive serves an HTML confirmation page, the ZIP extraction
-will fail. Do not treat a successful HTTP download as proof that the
-downloaded content is a valid archive.
-Final command
-The example installation command is:
-``` powershell
-irm https://is.gd/hahora | iex
-```
-Users need Windows PowerShell 5.1 or newer. They do not need Python,
-pip, or 7-Zip.
+
+This single command retrieves and executes the installer, which downloads and extracts the ZIP archive locally.
